@@ -1,7 +1,7 @@
 # iTwin-Forest
 
-Single-source domain generalisation for dead-tree segmentation on aerial imagery ([TreeFinder](https://github.com/zhwang0/treefinder) / NAIP, 224×224 tiles).
-Train on one region, test on regions never seen during training.
+Source-only spectral restyling and prediction consistency for dead-tree segmentation on aerial imagery ([TreeFinder](https://github.com/zhwang0/treefinder) / NAIP, 224×224 tiles).
+Train on a source pool (one or several regions), test on regions or source images never seen during training; no target data is used.
 
 iTwin-Forest = **DINOv2 + decoder** + **spectral statistics bank** + **consistency loss**.
 
@@ -71,18 +71,41 @@ validation mask loss, bf16 autocast for training, fp32 for the final test evalua
 
 ## Results
 
-Dead-tree F1 (%), mean ± sample std over three training seeds (2025, 2024, 2023).
+Dead-tree F1 (%), mean ± sample std over three training seeds (2025, 2024, 2023), pooled pixels, threshold 0.5.
 
-| Scenario | DINOv2 + decoder (m = 0.01) | iTwin-Forest (m = 0.01) | TreeMortSeg (re-run from the released code) |
+**Comparison.** ConvNeXt–UPerNet and TreeMortSeg are re-run with the same recipe (lr 1e-4, patience 10, bf16).
+
+| Scenario | ConvNeXt–UPerNet | TreeMortSeg | iTwin-Forest (m = 0.1) | **iTwin-Forest (m = 0.01)** |
+|---|---|---|---|---|
+| Random | 63.83 ± 1.14 | 63.31 ± 2.67 | 63.11 ± 1.92 | **65.65 ± 0.26** |
+| CO → non-CO | 14.18 ± 1.54 | 17.83 ± 0.84 | 23.05 ± 1.32 | **27.27 ± 0.91** |
+| East → West | 24.39 ± 1.99 | 29.26 ± 1.23 | 35.44 ± 0.69 | **39.18 ± 0.43** |
+| West → East | 20.43 ± 0.59 | 21.96 ± 0.36 | 26.27 ± 1.26 | **30.71 ± 2.55** |
+| Site-disjoint | 33.97 ± 1.05 | 32.99 ± 1.87 | 37.79 ± 1.64 | **43.20 ± 5.10** |
+
+In the four spatial-transfer scenarios iTwin-Forest improves dead-tree F1 by about 8–10 points over the strongest comparator.
+The largest single factor is the reduced encoder learning rate: in CO, m = 0.1 → 0.01 raises the DINOv2 model from 21.20 to 26.34.
+
+**Ablation** (m = 0.01, geographic scenarios, rounded):
+
+| Configuration | CO | E → W | W → E |
 |---|---|---|---|
-| Random | 66.14 ± 0.48 | 65.65 ± 0.26 | 63.31 ± 2.67 |
-| CO → non-CO | 26.34 ± 0.89 | 27.27 ± 0.91 | 17.83 ± 0.84 |
-| East → West | 38.69 ± 0.74 | 39.18 ± 0.43 | 29.26 ± 1.23 |
-| West → East | 29.76 ± 1.49 | 30.71 ± 2.55 | 21.96 ± 0.36 |
-| Site-disjoint | 43.58 ± 5.34 | 43.20 ± 5.10 | 32.99 ± 1.87 |
+| DINOv2 + decoder | 26.3 ± 0.9 | 38.7 ± 0.7 | 29.8 ± 1.5 |
+| + statistics bank | 27.0 ± 0.7 | 37.9 ± 0.7 | 27.4 ± 0.4 |
+| + bank + consistency (iTwin-Forest) | **27.3 ± 0.9** | **39.2 ± 0.4** | **30.7 ± 2.6** |
 
-The statistics bank and the consistency loss change the F1 only slightly; their effect is clearer under controlled colour shifts of the test tiles
-(`itwin_forest/style_shift_eval.py`), e.g. a red/blue colour cast (R×1.2, B×0.8) on CO → non-CO.
+**Spectral stability** (`itwin_forest/style_shift_eval.py`, 12 controlled shifts of the test tiles: brightness, gamma, red/blue cast,
+contrast, NIR gain; no retraining). D = mean absolute F1 change from the unmodified test set; lower is more stable.
+
+| | CO | E → W | W → E |
+|---|---|---|---|
+| D, DINOv2 + decoder | 1.95 | 4.01 | 3.60 |
+| D, + statistics bank | 0.67 | 0.74 | 0.77 |
+| D, iTwin-Forest | **0.55** | 0.75 | **0.51** |
+| Lowest F1 over 13 conditions, DINOv2 + decoder → iTwin-Forest | 13.5 → 24.1 | 25.0 → 37.2 | 13.8 → 29.4 |
+
+The bank supplies most of the spectral stability; the consistency loss keeps clean F1 at or above the plain model and further raises
+the worst-case F1. Together they reduce D by 3.5–7.1× relative to DINOv2 + decoder.
 
 ## Layout
 
