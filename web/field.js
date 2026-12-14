@@ -5,8 +5,10 @@ function inspection(g){
   try {const data=JSON.parse(localStorage.getItem(recordKey(g))); if(data) return data;} catch {}
   return {status:"Chưa kiểm tra",note:"",photo:""};
 }
-function editGroup(g,i){
+let reviewTrigger=null;
+function editGroup(g,i,trigger){
   editingKey=recordKey(g);
+  reviewTrigger={button:trigger,container:trigger.parentElement};
   photoVersion++;
   const data=inspection(g);
   byId("point").textContent=t("Vị trí ")+(i+1)+" · "+format(g.pixels*pixelArea,1)+" m²";
@@ -15,7 +17,7 @@ function editGroup(g,i){
     byId("point").textContent=t("Ô ảnh ")+g.id;
     byId("gps").textContent=t("Tâm ô · ")+center(g).map(x=>format(x,1)).join(" / ")+" · EPSG:"+g.epsg;
   }
-  byId("record").querySelector("small").textContent=g.id?t("Lưu riêng theo ô trên trình duyệt này."):t("Lưu trên máy này theo mức nhạy đang chọn.");
+  byId("record").querySelector("small").textContent=g.id?t("Lưu riêng theo ô trên trình duyệt này."):t("Lưu trên trình duyệt này theo mức nhạy đang chọn.");
   byId("status").value=data.status;
   byId("note").value=data.note;
   byId("photo").value="";
@@ -23,6 +25,7 @@ function editGroup(g,i){
   byId("error").textContent="";
   showPhoto(data.photo);
   byId("maps").hidden=!!g.id;
+  byId("gps").parentElement.open=false;
   if(!g.id) byId("maps").href="https://www.google.com/maps/search/?api=1&query="+g.latitude+","+g.longitude;
   const crop=byId("closeup"),c=crop.getContext("2d");
   crop.hidden=!!g.id;
@@ -66,6 +69,13 @@ function initField(){
   byId("photo").onchange=loadPhoto;
   byId("remove").onclick=()=>{photoVersion++;showPhoto("");byId("photo").value="";byId("save").disabled=false;};
   byId("cancel").onclick=()=>byId("review").close();
+  byId("review").addEventListener("close",()=>{
+    if(!reviewTrigger||byId("review").open)return;
+    const {button,container}=reviewTrigger;
+    const replacement=[...container.querySelectorAll("[data-record]")].find(candidate=>candidate.dataset.record===editingKey);
+    const target=(button.isConnected?button:replacement)||container.querySelector("button")||byId("title");
+    target.focus();reviewTrigger=null;
+  });
   byId("record").onsubmit=e=>{
     e.preventDefault();
     try{

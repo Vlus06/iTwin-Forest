@@ -4,7 +4,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   const selector=document.getElementById("siteChoice");
   const url=new URL(location.href);
   const requested=url.searchParams.get("site");
-  const site=[...selector.options].some(option=>option.value===requested)?requested:"fl_rw2";
+  const site=[...selector.options].some(option=>option.value===requested)?requested:"ga_rw8";
   selector.value=site;
   selector.onchange=()=>{
     url.searchParams.set("site",selector.value);
