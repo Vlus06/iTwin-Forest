@@ -160,7 +160,7 @@ function plan(){
   distance=legs.reduce((total,leg)=>total+leg,returnLeg);
   const gps=coord(team);
   text("start",teamName()+" · "+gps.latitude.toFixed(6)+", "+gps.longitude.toFixed(6));
-  text("length",t("{count} điểm · {distance} m",{count:itinerary.length,distance:format(distance,1)}));
+  text("length",itinerary.length?t("{count} điểm · {distance} m",{count:itinerary.length,distance:format(distance,1)}):t("Chưa có điểm trong tuyến"));
   text("routeMethod",itinerary.length>10?t("Thứ tự đi gợi ý cho tuyến nhiều điểm."):"");
   text("returnDistance",includeReturn&&itinerary.length?t("Chặng về điểm xuất phát: {distance} m.",{distance:format(returnLeg,1)}):"");
   byId("kml").disabled=!itinerary.length;
@@ -196,9 +196,10 @@ function draw(){
   ctx.setTransform(ratio*factor,0,0,ratio*factor,left*ratio,topY*ratio);
   ctx.drawImage(mosaic,0,0);
   const mode=byId("layer").value;
+  const showPoints=page==="route"||byId("showPoints").checked;
   if(mode==="mask")ctx.drawImage(mask,0,0);
   if(mode==="heat"&&heat.complete&&heat.naturalWidth)ctx.drawImage(heat,0,0);
-  if(selected!==tiles[0]&&page==="map"){
+  if(selected!==tiles[0]&&page==="map"&&(mode!=="rgb"||showPoints)){
     ctx.strokeStyle="#ffcf5b";ctx.strokeRect(selected.col*224,selected.row*224,224,224);
   }
   pins.replaceChildren();
@@ -206,6 +207,7 @@ function draw(){
     const b=document.createElement("button");b.textContent=s;b.className="pin "+cls;
     b.style.left=(left+g.col*factor)+"px";b.style.top=(topY+g.row*factor)+"px";
     b.onclick=click;b.disabled=placing;b.title=cls==="origin"?t("Vị trí đội"):t("Kiểm tra điểm ")+s;
+    if(cls!=="origin")b.dataset.record=recordKey(g);
     pins.append(b);
   }
   if(page==="route"){
@@ -221,13 +223,15 @@ function draw(){
     }
     pin(team,t("Đội"),"origin",()=>text("message",t("Chọn Đặt trên bản đồ để đổi điểm đi.")));
   }
-  (page==="route"?itinerary:currentGroups).forEach(g=>{
+  if(showPoints)(page==="route"?itinerary:currentGroups).forEach(g=>{
     const i=currentGroups.indexOf(g);
-    pin(g,page==="route"?itinerary.indexOf(g)+1:i+1,inspection(g).status==="Chưa kiểm tra"?"":"checked",()=>editGroup(g,i));
+    pin(g,page==="route"?itinerary.indexOf(g)+1:i+1,inspection(g).status==="Chưa kiểm tra"?"":"checked",event=>editGroup(g,i,event.currentTarget));
   });
   const meters=[5,10,20,50,100,200].filter(m=>m*factor/pixelSize<100).pop()||5;
   text("scale",meters+" m");byId("scale").style.width=meters*factor/pixelSize+"px";
-  byId("legend").innerHTML=mode==="heat"?t("Ít dấu hiệu <i></i> Nhiều"):mode==="mask"?t("🟠 Vùng nghi có cây chết"):t("Ảnh hàng không");
+  const legend=byId("legend");legend.dataset.layer=mode;
+  if(mode==="heat")legend.innerHTML=t("Ít dấu hiệu <i></i> Nhiều");
+  else legend.textContent=t(mode==="mask"?"Vùng AI đánh dấu":"Ảnh hàng không");
   text("mark",(queue.has(selected.id)?t("Bỏ lưu "):t("Lưu ô "))+selected.id);
 }
 function point(e){
@@ -280,6 +284,7 @@ byId("plus").onclick=()=>{zoom=Math.min(6,zoom*1.4);draw();};
 byId("minus").onclick=()=>{zoom=Math.max(wholeZoom(),zoom/1.4);draw();};
 byId("wide").onclick=focusArea;
 byId("layer").onchange=draw;
+byId("showPoints").onchange=draw;
 new ResizeObserver(draw).observe(terrain);
 function el(tag,content,parent,cls=""){
   const e=document.createElement(tag);e.textContent=content;e.className=cls;parent.append(e);return e;
@@ -290,6 +295,7 @@ function displayDate(value){
 function addPoint(parent,g,leg=null,full=false){
   const i=currentGroups.indexOf(g),r=inspection(g);
   const b=el("button","",parent,"item");
+  b.dataset.record=recordKey(g);
   el("b",g.id||String(i+1).padStart(2,"0"),b,"num");
   const meta=el("div","",b);
   el("strong",g.id?t("Ô đã lưu"):leg!==null?t("Chặng {leg} · {distance} m đến điểm {point}",{leg:itinerary.indexOf(g)+1,distance:format(leg,1),point:i+1}):t("Điểm {point} · {area} m²",{point:i+1,area:format(g.pixels*pixelArea,1)}),meta);
@@ -300,7 +306,7 @@ function addPoint(parent,g,leg=null,full=false){
     if(r.photo)el("img","",b).src=r.photo;
   }
   el("span","›",b);
-  b.onclick=()=>editGroup(g,i);
+  b.onclick=event=>editGroup(g,i,event.currentTarget);
 }
 function logPage(){
   const list=byId("entries"),manual=byId("queue"),f=byId("filter").value;
@@ -313,6 +319,7 @@ function logPage(){
   text("logHint",t("Danh sách ưu tiên ở mức nhạy {level}. Ghi chú và ảnh lưu trên trình duyệt này.",{level:byId("sense").value}));
 }
 function routeDescription(){
+  if(!itinerary.length)return t("Chưa có điểm trong tuyến");
   const summary=t("KML gồm {count} điểm theo thứ tự đi từ vị trí đội ({team}), khoảng {distance} m đường thẳng.",{count:itinerary.length,team:teamName(),distance:format(distance,1)});
   return summary+(returnLeg?" "+t("Đã tính cả đường về."):"");
 }
@@ -333,17 +340,28 @@ function render(){
   const limit=requestedPoints;
   const separation=Number(byId("spacing").value);
   currentGroups=spacedPoints(all,limit,separation);
+  text("spacingFeedback","");
   text("spread",t("{count} / {limit} điểm · {spacing}",{count:currentGroups.length,limit,spacing:separation?t("Cách nhau ít nhất {distance} m",{distance:separation}):t("Không giới hạn khoảng cách")}));
   const area=all.reduce((s,g)=>s+g.pixels*pixelArea,0);
   const done=currentGroups.filter(g=>inspection(g).status!=="Chưa kiểm tra").length;
-  text("cut",t("Mức {level} · Lớp nhiệt luôn giữ nguyên. Đổi độ nhạy sẽ thay đổi vùng nghi ngờ và danh sách điểm. Trở về mức cũ để xem lại ghi chú.",{level:byId("sense").value}));
-  text("numbers",t("{count} cụm · {area} m² nghi ngờ",{count:all.length,area:format(area,1)}));
+  text("cut",t("Mức {level}. Danh sách thay đổi theo độ nhạy. Quay về mức cũ để xem lại ghi nhận; bản đồ nhiệt không đổi.",{level:byId("sense").value}));
+  text("numbers",t("AI đánh dấu {count} cụm, khoảng {area} m²",{count:all.length,area:format(area,1)}));
   text("progress",t("Đã kiểm tra {done} / {total} điểm ưu tiên",{done,total:currentGroups.length}));
+  const count=currentGroups.length;
+  const action=byId("plan");
+  action.setAttribute("aria-disabled",String(!count));
+  if(count)action.href="#route";else action.removeAttribute("href");
+  text("plan",count?t("Lập tuyến cho {count} điểm",{count}):t("Chưa thể lập tuyến"));
+  text("openPoints",t("Xem {count} điểm",{count}));
+  byId("openPoints").disabled=!count;
   plan();thresholdMask();
   const list=byId("candidates");list.replaceChildren();
   if(page==="route")itinerary.forEach((g,i)=>addPoint(list,g,legs[i]));
   else currentGroups.forEach(g=>addPoint(list,g));
-  if(!list.children.length)el("p",t("Không còn điểm cần kiểm tra."),list);
+  if(!list.children.length){
+    el("p",t(page==="map"?"Không có điểm với bộ lọc này. Thử đổi độ nhạy hoặc đặt lại.":count?"Không còn điểm chưa kiểm tra. Bỏ lọc để xem lại tuyến.":"Chưa có điểm. Quay về bản đồ để chỉnh bộ lọc."),list);
+    if(page==="route"&&!count){const back=el("a",t("Xem điểm"),list,"secondary-action");back.href="#map";}
+  }
   if(page==="log")logPage();
   if(page==="summary")reportPage(all,area,done);
   if(page==="lab")lab();
@@ -352,11 +370,14 @@ function render(){
 function navigate(){
   page=Object.hasOwn(title,location.hash.slice(1))?location.hash.slice(1):"map";
   text("title",t(title[page]));document.title=t(title[page])+" · iTwin Forest";
-  for(const a of document.querySelectorAll("nav a"))a.classList.toggle("active",a.hash==="#"+page);
+  for(const a of document.querySelectorAll("nav a")){
+    if(a.hash==="#"+page)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");
+  }
+  document.body.classList.toggle("survey-map",page==="map");
   for(const id of ["lab","log","summary"])byId(id).hidden=id!==page;
   byId("tools").hidden=byId("workspace").hidden=!["map","route"].includes(page);
-  for(const id of ["team","journal"])byId(id).hidden=page!=="route";
-  for(const id of ["overview","plan","mark","sensitivity"])byId(id).hidden=page!=="map";
+  byId("team").hidden=page!=="route";
+  for(const id of ["overview","mark","pointVisibility"])byId(id).hidden=page!=="map";
   setPlace(false);render();if(page==="route")fitTeam();if(page==="map")focusArea();
   window.scrollTo(0,0);
 }
@@ -393,7 +414,15 @@ byId("mark").onclick=()=>{
   localStorage.setItem(storageKey,JSON.stringify([...queue]));draw();
 };
 byId("pending").onchange=byId("returnTrip").onchange=()=>{render();fitTeam();};
-byId("spacing").onchange=render;
+byId("spacing").onchange=()=>{
+  const previous=currentGroups;
+  render();
+  const count=currentGroups.length;
+  const unchanged=count===previous.length&&currentGroups.every((group,i)=>group===previous[i]);
+  const message=unchanged&&count>1?"Danh sách không đổi: các điểm hiện tại đã đủ xa.":
+    unchanged?"Danh sách không đổi.":count===previous.length?"Danh sách đã đổi vị trí, vẫn có {count} điểm.":"Theo khoảng cách mới, chọn được {count}/{limit} điểm.";
+  text("spacingFeedback",t(message,{count,limit:requestedPoints}));
+};
 byId("filter").onchange=logPage;
 byId("budgetForm").onsubmit=event=>{
   event.preventDefault();
@@ -402,10 +431,15 @@ byId("budgetForm").onsubmit=event=>{
   requestedPoints=budget.valueAsNumber;
   render();
 };
-window.onhashchange=navigate;
+byId("openPoints").onclick=()=>{
+  const first=byId("candidates").querySelector("button");
+  if(first){first.focus({preventScroll:true});first.scrollIntoView({block:"center"});}
+};
+window.onhashchange=()=>{navigate();byId("title").focus({preventScroll:true});};
 heat.onload=draw;heat.src=sitePath+"heat.png";
 function refreshLanguage(){
   text("region",t("{state} / Hoa Kỳ · {area}",{state,area:areaLabel()}));
+  text("split",t(survey.split==="test"?"Ảnh mẫu · Tập kiểm thử":survey.split==="train"?"Ảnh mẫu · Tập huấn luyện":"Ảnh mẫu"));
   text("coverage",t("Đã phân tích {count} ô ảnh · {area}",{count:tiles.length,area:areaLabel()}));
   text("title",t(title[page]));
   document.title=t(title[page])+" · iTwin-Forest";

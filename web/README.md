@@ -8,7 +8,7 @@ python -m http.server 8765 --directory web
 
 From the repository root, run the command above and open [the local demo](http://127.0.0.1:8765/). To publish it on a static host, use `web/` as the site root. Select **EN / VI** to change language.
 
-The demo includes heatmaps, inspection points, patrol planning, field notes, reports, and KML and GeoJSON exports. Route distances are straight-line estimates. Field notes and photos are saved in the current browser.
+The demo opens on Georgia (held-out test imagery). Follow **View points**, **Plan route**, **Field log**, and **Reports**, or open a specific area with `?site=fl_rw2#map`. Change spacing or sensitivity under **Point selection settings**. Route distances are straight-line estimates. Field notes and photos are saved in the current browser; return to the original sensitivity to see its notes. **Model review** requires reference labels.
 
 | Survey area | Site ID | Area | Site-disjoint split |
 | --- | --- | ---: | --- |

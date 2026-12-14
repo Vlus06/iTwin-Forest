@@ -8,60 +8,66 @@
 </head><body>
 <header><div class="bar">
 <a class="brand" href="#map"><svg width="36" height="36" viewBox="0 0 40 40" fill="none" stroke="#d7e88e" stroke-width="3"><path d="M3 31 17 6l4 7M10 31 24 6l14 25H17l7-13 4 7"/></svg>iTwin-Forest</a>
-<nav><a href="#map"><span data-i18n="Bản đồ">Bản đồ</span></a><a href="#route"><span data-i18n="Tuần tra">Tuần tra</span></a><a href="#log"><span data-i18n="Nhật ký">Nhật ký</span></a><a href="#summary"><span data-i18n="Báo cáo">Báo cáo</span></a></nav>
-<button id="importBtn"><span data-i18n="↑ Mở ảnh">↑ Mở ảnh</span></button><button type="button" id="langToggle" lang="en" aria-label="English / Tiếng Việt" aria-pressed="false">EN / VI</button></div></header>
+<nav aria-label="Luồng khảo sát" data-i18n-aria="Luồng khảo sát"><a href="#map"><span data-i18n="Xem điểm">Xem điểm</span></a><a href="#route"><span data-i18n="Lập tuyến">Lập tuyến</span></a><a href="#log"><span data-i18n="Ghi nhận">Ghi nhận</span></a><a href="#summary"><span data-i18n="Báo cáo">Báo cáo</span></a><a href="#lab"><span data-i18n="Đối chiếu mô hình">Đối chiếu mô hình</span></a></nav>
+<button type="button" id="langToggle" lang="en" aria-label="English / Tiếng Việt" aria-pressed="false">EN / VI</button></div></header>
 <main>
-<div class="heading"><div><small id="region"></small><h1 id="title"></h1></div>
-<div class="tools"><label for="siteChoice"><span data-i18n="Khu khảo sát">Khu khảo sát</span></label>
+<div class="heading"><div><div class="context"><small id="region"></small><small id="split" class="tag"></small></div><h1 id="title" tabindex="-1"></h1></div>
+<div class="tools"><label for="siteChoice"><span data-i18n="Khu mẫu">Khu mẫu</span></label>
 <select id="siteChoice">
-<option value="fl_rw2">Florida · fl_rw2</option>
-<option value="ga_rw8">Georgia · ga_rw8</option>
-<option value="az_rw2">Arizona · az_rw2</option>
-<option value="me_rw7">Maine · me_rw7</option>
+<option value="fl_rw2">Florida</option>
+<option value="ga_rw8">Georgia</option>
+<option value="az_rw2">Arizona</option>
+<option value="me_rw7">Maine</option>
 </select></div>
-<div class="tools" id="tools"><select id="layer" aria-label="Lớp bản đồ" data-i18n-aria="Lớp bản đồ"><option value="heat" data-i18n="Bản đồ nhiệt">Bản đồ nhiệt</option><option value="mask" data-i18n="Vùng nghi ngờ">Vùng nghi ngờ</option><option value="rgb" data-i18n="Ảnh gốc">Ảnh gốc</option></select>
-<button id="wide"><span data-i18n="Toàn khu">Toàn khu</span></button></div></div>
-<div id="workspace">
+</div>
+<p class="scope" data-i18n="AI đánh dấu vùng nghi ngờ trên ảnh mẫu, chưa xác minh thực địa. Vùng không đánh dấu vẫn có thể có cây chết.">AI đánh dấu vùng nghi ngờ trên ảnh mẫu, chưa xác minh thực địa. Vùng không đánh dấu vẫn có thể có cây chết.</p>
+<div id="workspace" hidden>
 <div class="mapcol">
+<div class="tools" id="tools"><select id="layer" aria-label="Lớp bản đồ" data-i18n-aria="Lớp bản đồ"><option value="mask" data-i18n="Vùng nghi ngờ">Vùng nghi ngờ</option><option value="rgb" data-i18n="Ảnh gốc">Ảnh gốc</option><option value="heat" data-i18n="Bản đồ nhiệt">Bản đồ nhiệt</option></select><button id="wide"><span data-i18n="Toàn khu">Toàn khu</span></button><label id="pointVisibility"><input id="showPoints" type="checkbox" checked> <span data-i18n="Hiện điểm kiểm tra">Hiện điểm kiểm tra</span></label></div>
 <div id="viewport"><canvas id="terrain" aria-label="Bản đồ khảo sát" data-i18n-aria="Bản đồ khảo sát"></canvas><div id="pins"></div>
 <div class="compass">▲ N</div><div id="scale"></div>
 <div class="zoom"><button id="plus" aria-label="Phóng to" data-i18n-aria="Phóng to">+</button><button id="minus" aria-label="Thu nhỏ" data-i18n-aria="Thu nhỏ">−</button></div>
 <div id="legend"></div></div>
 <div class="foot"><span id="coverage"></span><button id="mark"><span data-i18n="Lưu ô">Lưu ô</span></button></div>
-<details id="sensitivity"><summary><span data-i18n="Điều chỉnh độ nhạy">Điều chỉnh độ nhạy</span></summary><div class="row"><span data-i18n="Ít báo nhầm">Ít báo nhầm</span><input type="range" id="sense" min="10" max="90" step="5" value="50" aria-label="Độ nhạy" data-i18n-aria="Độ nhạy"><span data-i18n="Ít bỏ sót">Ít bỏ sót</span><button id="normal"><span data-i18n="Đặt lại">Đặt lại</span></button></div>
-<p id="cut"></p></details></div>
+</div>
 <aside>
 <div id="overview"><h2><span data-i18n="Điểm cần kiểm tra">Điểm cần kiểm tra</span></h2>
+<p id="progress" role="status"></p>
+<div class="actions"><a class="cta" href="#route" id="plan"></a><button type="button" id="openPoints" aria-controls="candidates"></button></div>
 <form id="budgetForm" class="row"><label for="budget"><span data-i18n="Số điểm muốn kiểm tra">Số điểm muốn kiểm tra</span></label>
 <input id="budget" type="number" min="1" step="1" value="5" required><button><span data-i18n="Áp dụng">Áp dụng</span></button></form>
-<div id="numbers"></div>
-<label class="row check-row" for="spacing"><span data-i18n="Khoảng cách giữa các điểm">Khoảng cách giữa các điểm</span>
+<p id="numbers"></p><p id="spread"></p>
+<details id="pointSettings"><summary><span data-i18n="Cài đặt chọn điểm">Cài đặt chọn điểm</span></summary>
+<label class="row check-row" for="spacing"><span data-i18n="Khoảng cách tối thiểu giữa các điểm">Khoảng cách tối thiểu giữa các điểm</span>
 <select id="spacing"><option value="0" data-i18n="Không giới hạn">Không giới hạn</option><option value="20">20 m</option><option value="40" selected>40 m</option><option value="80">80 m</option><option value="120">120 m</option><option value="200">200 m</option></select></label>
-<p id="spread"></p><p id="progress"></p></div>
-<div id="team"><h2><span data-i18n="Vị trí đội tuần tra">Vị trí đội tuần tra</span></h2><p id="start"></p>
+<p id="spacingFeedback" role="status"></p>
+<div class="row"><span data-i18n="Ít báo nhầm">Ít báo nhầm</span><input type="range" id="sense" min="10" max="90" step="5" value="50" aria-label="Độ nhạy" data-i18n-aria="Độ nhạy"><span data-i18n="Ít bỏ sót">Ít bỏ sót</span><button type="button" id="normal"><span data-i18n="Đặt lại">Đặt lại</span></button></div>
+<p id="cut"></p></details></div>
+<div id="team"><h2 id="length"></h2><p data-i18n="Thứ tự ghé theo đường thẳng, không phải chỉ đường. Kiểm tra địa hình trước khi đi.">Thứ tự ghé theo đường thẳng, không phải chỉ đường. Kiểm tra địa hình trước khi đi.</p>
+<div class="actions"><a class="cta" href="#log" id="journal" data-i18n="Xem nhật ký">Xem nhật ký</a><a class="secondary-action" href="#summary" data-i18n="Xuất báo cáo">Xuất báo cáo</a></div>
+<h3><span data-i18n="Vị trí đội tuần tra">Vị trí đội tuần tra</span></h3><p id="start"></p>
 <div class="row"><button id="gpsBtn"><span data-i18n="Lấy GPS">Lấy GPS</span></button><button id="place"><span data-i18n="Đặt trên bản đồ">Đặt trên bản đồ</span></button></div>
 <p id="message" role="status"></p><label class="check"><input type="checkbox" id="pending" checked> <span data-i18n="Chỉ đi các điểm chưa kiểm tra">Chỉ đi các điểm chưa kiểm tra</span></label>
 <label class="check"><input type="checkbox" id="returnTrip"> <span data-i18n="Quay về điểm xuất phát">Quay về điểm xuất phát</span></label>
-<h2 id="length"></h2><p id="returnDistance"></p><p id="routeMethod"></p><p><span data-i18n="Quãng đường ước tính theo đường thẳng. Cần kiểm tra lối đi và địa hình trước khi tuần tra.">Quãng đường ước tính theo đường thẳng. Cần kiểm tra lối đi và địa hình trước khi tuần tra.</span></p></div>
+<p id="returnDistance"></p><p id="routeMethod"></p></div>
 <div id="candidates"></div>
-<a class="cta" href="#route" id="plan"><span data-i18n="Lập tuyến tuần tra">Lập tuyến tuần tra</span> <span>→</span></a>
-<a class="cta" href="#log" id="journal"><span data-i18n="Xem nhật ký">Xem nhật ký</span> <span>→</span></a>
 </aside></div>
-<section id="log"><div class="row"><h2><span data-i18n="Kết quả thực địa">Kết quả thực địa</span></h2><select id="filter" aria-label="Lọc kết quả" data-i18n-aria="Lọc kết quả"><option value="Tất cả" data-i18n="Tất cả">Tất cả</option><option value="Chưa kiểm tra" data-i18n="Chưa kiểm tra">Chưa kiểm tra</option><option value="Có cây chết" data-i18n="Có cây chết">Có cây chết</option><option value="Không thấy cây chết" data-i18n="Không thấy cây chết">Không thấy cây chết</option></select></div>
-<p id="logHint"></p><div id="entries"></div><div class="row"><h2><span data-i18n="Ô ảnh lưu thủ công">Ô ảnh lưu thủ công</span></h2><button id="download"><span data-i18n="Tải CSV">Tải CSV</span></button></div><div id="queue"></div></section>
-<section id="summary"><div class="row"><h2><span data-i18n="Tiến độ kiểm tra">Tiến độ kiểm tra</span></h2><button class="primary" id="pdf"><span data-i18n="In / Lưu PDF">In / Lưu PDF</span></button></div><div id="summaryBody"></div>
-<div class="row"><h2><span data-i18n="Bàn giao cho đội tuần tra">Bàn giao cho đội tuần tra</span></h2><div><button id="kml"><span data-i18n="Tuyến KML">Tuyến KML</span></button> <button id="geojson"><span data-i18n="Điểm GeoJSON">Điểm GeoJSON</span></button></div></div><p id="handover"></p></section>
-<section id="lab"><h2><span data-i18n="Kiểm tra vùng dễ bỏ sót">Kiểm tra vùng dễ bỏ sót</span></h2>
+<section id="log" hidden><div class="row"><h2><span data-i18n="Kết quả thực địa">Kết quả thực địa</span></h2><select id="filter" aria-label="Lọc kết quả" data-i18n-aria="Lọc kết quả"><option value="Tất cả" data-i18n="Tất cả">Tất cả</option><option value="Chưa kiểm tra" data-i18n="Chưa kiểm tra">Chưa kiểm tra</option><option value="Có cây chết" data-i18n="Có cây chết">Có cây chết</option><option value="Không thấy cây chết" data-i18n="Không thấy cây chết">Không thấy cây chết</option></select></div>
+<p id="logHint"></p><div id="entries"></div><div class="row"><h2><span data-i18n="Ô ảnh lưu thủ công">Ô ảnh lưu thủ công</span></h2><button id="download" data-i18n="Tải CSV ô đã lưu">Tải CSV ô đã lưu</button></div><div id="queue"></div><a class="secondary-action" href="#summary" data-i18n="Xuất báo cáo">Xuất báo cáo</a></section>
+<section id="summary" hidden><div class="row"><h2><span data-i18n="Tiến độ kiểm tra">Tiến độ kiểm tra</span></h2><button class="primary" id="pdf"><span data-i18n="In / Lưu PDF">In / Lưu PDF</span></button></div><div id="summaryBody"></div>
+<div class="row"><h2><span data-i18n="Bàn giao cho đội tuần tra">Bàn giao cho đội tuần tra</span></h2><div class="exports"><button id="kml" data-i18n="Tải tuyến KML">Tải tuyến KML</button><button id="geojson" data-i18n="Tải điểm GeoJSON">Tải điểm GeoJSON</button></div></div><p id="handover"></p></section>
+<section id="lab" hidden><h2><span data-i18n="Kiểm tra vùng dễ bỏ sót">Kiểm tra vùng dễ bỏ sót</span></h2>
 <p><span data-i18n="Chỉ dùng cho ảnh đã có nhãn đối chiếu. Mỗi ô 14 × 14 pixel được chấm theo mức bỏ sót và độ tin cậy trung bình tại các pixel cây chết đã biết. Màu đỏ biểu thị nơi cần xem lại. Ô không có cây chết theo nhãn được để trống.">Chỉ dùng cho ảnh đã có nhãn đối chiếu. Mỗi ô 14 × 14 pixel được chấm theo mức bỏ sót và độ tin cậy trung bình tại các pixel cây chết đã biết. Màu đỏ biểu thị nơi cần xem lại. Ô không có cây chết theo nhãn được để trống.</span></p>
 <div class="labgrid"><figure><canvas id="miss" width="896" height="896"></canvas><figcaption><span data-i18n="Vùng cần xem lại">Vùng cần xem lại</span></figcaption></figure>
 <figure><canvas id="ours" width="896" height="896"></canvas><figcaption><span data-i18n="Vùng nghi ngờ theo iTwin-Forest">Vùng nghi ngờ theo iTwin-Forest</span></figcaption></figure></div>
 <p id="labText"></p></section>
-<footer><span data-i18n="Ảnh mẫu">Ảnh mẫu</span> <a href="https://huggingface.co/datasets/zhwang1/TreeFinder">TreeFinder</a> · <span data-i18n="Wang và cộng sự">Wang và cộng sự</span> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><a href="#lab"><span data-i18n="Đối chiếu kỹ thuật">Đối chiếu kỹ thuật</span></a></footer>
+<footer><button type="button" id="importBtn" data-i18n="Xem trước GeoTIFF">Xem trước GeoTIFF</button><div><span data-i18n="Ảnh mẫu">Ảnh mẫu</span> <a href="https://huggingface.co/datasets/zhwang1/TreeFinder">TreeFinder</a> · <span data-i18n="Wang và cộng sự">Wang và cộng sự</span> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div></footer>
 </main>
-<dialog id="review">
+<dialog id="review" aria-labelledby="point">
     <form id="record">
-      <h2 id="point"></h2><canvas id="closeup" width="360" height="140"></canvas><p id="gps"></p><a id="maps" target="_blank" rel="noopener"><span data-i18n="Mở Google Maps ↗">Mở Google Maps ↗</span></a>
-      <label><span data-i18n="Kết quả kiểm tra">Kết quả kiểm tra</span><select id="status"><option value="Chưa kiểm tra" data-i18n="Chưa kiểm tra">Chưa kiểm tra</option><option value="Đúng" data-i18n="Có cây chết">Có cây chết</option><option value="Sai" data-i18n="Không thấy cây chết">Không thấy cây chết</option></select></label>
+      <h2 id="point"></h2><canvas id="closeup" width="360" height="140" aria-label="Ảnh cắt quanh điểm" data-i18n-aria="Ảnh cắt quanh điểm"></canvas>
+      <label><span data-i18n="Kết quả kiểm tra">Kết quả kiểm tra</span><select id="status" autofocus><option value="Chưa kiểm tra" data-i18n="Chưa kiểm tra">Chưa kiểm tra</option><option value="Đúng" data-i18n="Có cây chết">Có cây chết</option><option value="Sai" data-i18n="Không thấy cây chết">Không thấy cây chết</option></select></label>
+      <details class="location"><summary data-i18n="Tọa độ và bản đồ">Tọa độ và bản đồ</summary><p id="gps"></p><a id="maps" target="_blank" rel="noopener"><span data-i18n="Mở Google Maps ↗">Mở Google Maps ↗</span></a></details>
       <label><span data-i18n="Ghi chú">Ghi chú</span><textarea maxlength="1200" id="note" rows="3" placeholder="Mô tả tình trạng tại hiện trường" data-i18n-placeholder="Mô tả tình trạng tại hiện trường"></textarea></label>
       <label><span data-i18n="Ảnh thực địa">Ảnh thực địa</span><input id="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
       <img id="thumb" hidden alt="Ảnh thực địa" data-i18n-alt="Ảnh thực địa"><button type="button" id="remove" class="button secondary"><span data-i18n="Bỏ ảnh">Bỏ ảnh</span></button>
@@ -70,10 +76,11 @@
       <div class="exports"><button type="button" class="button secondary" id="cancel"><span data-i18n="Hủy">Hủy</span></button><button class="button primary" id="save"><span data-i18n="Lưu kết quả">Lưu kết quả</span></button></div>
     </form>
   </dialog>
-  <dialog id="importer">
-    <h2><span data-i18n="Kiểm tra ảnh GeoTIFF">Kiểm tra ảnh GeoTIFF</span></h2>
+  <dialog id="importer" aria-labelledby="importTitle">
+    <h2 id="importTitle" data-i18n="Xem trước GeoTIFF">Xem trước GeoTIFF</h2>
+    <p class="scope" data-i18n="Chỉ xem trước ảnh mới. Chỉ ảnh trùng ô mẫu của khu đang mở mới có dự đoán đã lưu.">Chỉ xem trước ảnh mới. Chỉ ảnh trùng ô mẫu của khu đang mở mới có dự đoán đã lưu.</p>
     <p><span data-i18n="Chọn ảnh có tọa độ, ba kênh đầu R, G, B 8-bit. Tối đa 64 MB và 16 triệu pixel. Ảnh được đọc ngay trên máy.">Chọn ảnh có tọa độ, ba kênh đầu R, G, B 8-bit. Tối đa 64 MB và 16 triệu pixel. Ảnh được đọc ngay trên máy.</span></p>
-    <input type="file" id="tiff" accept=".tif,.tiff">
+    <label><span data-i18n="Chọn tệp GeoTIFF">Chọn tệp GeoTIFF</span><input type="file" id="tiff" accept=".tif,.tiff"></label>
     <a id="sampleLink" download><span data-i18n="Tải một ô ảnh mẫu">Tải một ô ảnh mẫu</span></a>
     <canvas id="preview" hidden></canvas><p id="meta"></p><p id="signal" role="status"></p>
     <button id="openSample" class="button primary" hidden><span data-i18n="Xem dự đoán đã lưu trên bản đồ">Xem dự đoán đã lưu trên bản đồ</span></button>
